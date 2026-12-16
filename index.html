@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>115學年度南投國中交通安全調查統計儀表板</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #1e3a5f;
+      --primary-light: #2b548a;
+      --accent: #0ea5e9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft JhengHei", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, #0f2942 100%);
+      color: #fff;
+      padding: 20px 28px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px; }
+    header p { font-size: 0.88rem; color: #cbd5e1; margin-top: 4px; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    select, input[type="text"] {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #fff;
+    }
+    main {
+      max-width: 1380px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 4px 10px rgba(14, 165, 233, 0.12);
+    }
+    .kpi-card.active {
+      border-color: var(--accent);
+      background: #f0f9ff;
+    }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; color: var(--primary); margin: 4px 0 2px; }
+    .kpi-sub { font-size: 0.8rem; color: var(--muted); }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      font-size: 1.05rem;
+      color: var(--primary);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+    @media (max-width: 960px) { .col-6 { grid-column: span 12; } }
+    .chart-box { position: relative; height: 300px; }
+    .chart-box-tall { position: relative; height: 340px; }
+
+    .alerts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin-right: 4px;
+      margin-bottom: 2px;
+    }
+    .badge-blue { background: #e0f2fe; color: #0369a1; }
+    .badge-green { background: var(--success-bg); color: var(--success-text); }
+    .badge-amber { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-red { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-purple { background: #f3e8ff; color: #6b21a8; }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--primary); }
+    .pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 520px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: var(--primary);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: #f8fafc; }
+    .list-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>115學年度南投國中交通安全調查統計儀表板</h1>
+        <p>生教組交通方式統計（涵蓋 23 班、共 503 名學生，姓名已依資安規定去識別化）</p>
+      </div>
+      <div class="filters">
+        <select id="gradeFilter" aria-label="篩選年級">
+          <option value="all">全部年級（503人）</option>
+          <option value="7">七年級（145人）</option>
+          <option value="8">八年級（165人）</option>
+          <option value="9">九年級（193人）</option>
+        </select>
+        <select id="classFilter" aria-label="篩選班級">
+          <option value="all">全部班級</option>
+        </select>
+        <button class="btn btn-outline" id="resetBtn">重設篩選</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="charts-grid">
+      <div class="card col-6">
+        <h2>各交通方式勾選人次與佔比</h2>
+        <div class="chart-box"><canvas id="modeChart"></canvas></div>
+      </div>
+      <div class="card col-6">
+        <h2>各年級交通方式人數比較</h2>
+        <div class="chart-box"><canvas id="gradeChart"></canvas></div>
+      </div>
+      <div class="card col-12">
+        <h2>各班級交通方式分布（23 班）</h2>
+        <div class="chart-box-tall"><canvas id="classChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="alerts-grid">
+      <div class="card">
+        <h2>重點關注：微型電動二輪車騎乘名單 <span class="badge badge-red">4 人</span></h2>
+        <div id="ebikeList"></div>
+      </div>
+      <div class="card">
+        <h2>待複核：未勾選核取方塊 / 異常表單 <span class="badge badge-amber">9 筆</span></h2>
+        <div id="anomalyList"></div>
+      </div>
+    </section>
+
+    <section class="card" id="detailSection">
+      <h2>學生交通安全明細查詢</h2>
+      <div class="quick-pills" id="quickPills">
+        <button class="pill active" data-mode="all">全部</button>
+        <button class="pill" data-mode="parent_pickup">家長接送</button>
+        <button class="pill" data-mode="walk">學生步行</button>
+        <button class="pill" data-mode="bicycle">騎自行車</button>
+        <button class="pill" data-mode="bus">搭公車</button>
+        <button class="pill" data-mode="ebike_after">微電車 / 安親班</button>
+        <button class="pill" data-mode="multi">複選（2項以上）</button>
+        <button class="pill" data-mode="zero">未勾選核取方塊</button>
+      </div>
+      <div class="table-toolbar">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <input type="text" id="seatCodeInput" placeholder="年班座號（如 70112、7-1-12、701）" style="width:240px;" />
+          <input type="text" id="searchInput" placeholder="搜尋姓名（如 王O禾）或備註..." style="width:220px;" />
+          <select id="modeFilter" aria-label="篩選交通方式">
+            <option value="all">全部交通方式</option>
+            <option value="parent_pickup">家長接送</option>
+            <option value="walk">學生步行</option>
+            <option value="bicycle">騎自行車</option>
+            <option value="bus">搭公車</option>
+            <option value="ebike_after">微電車 / 安親班</option>
+            <option value="e_bike">僅騎微型電動二輪車</option>
+            <option value="after_school">僅課後照顧班接送</option>
+            <option value="multi">複選（2項以上）</option>
+            <option value="zero">未勾選核取方塊</option>
+          </select>
+          <span class="muted" id="matchCount"></span>
+        </div>
+        <button class="btn" id="exportCsvBtn">匯出目前篩選 CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>年班座號</th>
+              <th>班級</th>
+              <th>座號</th>
+              <th>姓名</th>
+              <th>勾選交通方式</th>
+              <th>填答型態</th>
+              <th>填表日期</th>
+              <th>其他說明 / 備註</th>
+              <th>來源頁碼</th>
+            </tr>
+          </thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="./data.js"></script>
+  <script>
+    const DATA = window.SURVEY_DATA || [];
+    const MODES = [
+      { key: 'parent_pickup', label: '家長接送', color: '#1e3a5f', badge: 'badge-blue' },
+      { key: 'walk', label: '學生步行', color: '#0ea5e9', badge: 'badge-green' },
+      { key: 'bicycle', label: '騎自行車', color: '#10b981', badge: 'badge-green' },
+      { key: 'bus', label: '搭公車', color: '#f59e0b', badge: 'badge-amber' },
+      { key: 'after_school', label: '課後照顧班接送', color: '#8b5cf6', badge: 'badge-purple' },
+      { key: 'e_bike', label: '騎微型電動二輪車', color: '#ef4444', badge: 'badge-red' },
+    ];
+
+    const gradeFilter = document.getElementById('gradeFilter');
+    const classFilter = document.getElementById('classFilter');
+    const modeFilter = document.getElementById('modeFilter');
+    const seatCodeInput = document.getElementById('seatCodeInput');
+    const searchInput = document.getElementById('searchInput');
+
+    let modeChart, gradeChart, classChart;
+
+    function formatSeatCode(r) {
+      const cls = String(r.class_num).padStart(2, '0');
+      const seat = r.seat_num != null ? String(r.seat_num).padStart(2, '0') : '--';
+      return `${r.grade}${cls}${seat}`;
+    }
+
+    function setModeFilter(val) {
+      modeFilter.value = val;
+      document.querySelectorAll('#quickPills .pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === val);
+      });
+      document.querySelectorAll('#kpiGrid .kpi-card').forEach(card => {
+        card.classList.toggle('active', card.dataset.mode === val);
+      });
+      renderTable();
+    }
+
+    function populateClassOptions() {
+      const g = gradeFilter.value;
+      const classes = [...new Set(
+        DATA.filter(r => g === 'all' || String(r.grade) === g)
+            .map(r => `${r.grade}-${r.class_num}`)
+      )].sort((a, b) => {
+        const [ga, ca] = a.split('-').map(Number);
+        const [gb, cb] = b.split('-').map(Number);
+        return ga !== gb ? ga - gb : ca - cb;
+      });
+      const prev = classFilter.value;
+      classFilter.innerHTML = '<option value="all">全部班級</option>';
+      classes.forEach(c => {
+        const [gr, cl] = c.split('-');
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = `${gr}年${cl}班`;
+        classFilter.appendChild(opt);
+      });
+      if (classes.includes(prev)) classFilter.value = prev;
+    }
+
+    function getScopeData() {
+      const g = gradeFilter.value;
+      const c = classFilter.value;
+      return DATA.filter(r => {
+        if (g !== 'all' && String(r.grade) !== g) return false;
+        if (c !== 'all' && `${r.grade}-${r.class_num}` !== c) return false;
+        return true;
+      });
+    }
+
+    function renderKPIs(rows) {
+      const n = rows.length || 1;
+      const cnt = k => rows.filter(r => r[k]).length;
+      const ebikeAfter = rows.filter(r => r.e_bike || r.after_school).length;
+      const multi = rows.filter(r => MODES.reduce((s, m) => s + (r[m.key] ? 1 : 0), 0) > 1).length;
+      const pct = v => ((v / n) * 100).toFixed(1) + '%';
+
+      const cards = [
+        { mode: 'all', label: '調查學生數', value: rows.length, sub: `複選人數：${multi} 人 (${pct(multi)})` },
+        { mode: 'parent_pickup', label: '家長接送', value: cnt('parent_pickup'), sub: `佔目前範圍 ${pct(cnt('parent_pickup'))} · 點擊篩選` },
+        { mode: 'walk', label: '學生步行', value: cnt('walk'), sub: `佔目前範圍 ${pct(cnt('walk'))} · 點擊篩選` },
+        { mode: 'bicycle', label: '騎自行車', value: cnt('bicycle'), sub: `佔目前範圍 ${pct(cnt('bicycle'))} · 點擊篩選` },
+        { mode: 'bus', label: '搭公車', value: cnt('bus'), sub: `佔目前範圍 ${pct(cnt('bus'))} · 點擊篩選` },
+        { mode: 'ebike_after', label: '微電車 / 安親班', value: `${cnt('e_bike')} / ${cnt('after_school')}`, sub: `合計 ${ebikeAfter} 人 · 點擊篩選` },
+      ];
+      document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+        <div class="kpi-card ${modeFilter.value === c.mode ? 'active' : ''}" data-mode="${c.mode}">
+          <div class="kpi-label">${c.label}</div>
+          <div class="kpi-value">${c.value}</div>
+          <div class="kpi-sub">${c.sub}</div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('#kpiGrid .kpi-card').forEach(card => {
+        card.addEventListener('click', () => {
+          setModeFilter(card.dataset.mode);
+          document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    }
+
+    function renderCharts(rows) {
+      const counts = MODES.map(m => rows.filter(r => r[m.key]).length);
+
+      if (modeChart) modeChart.destroy();
+      modeChart = new Chart(document.getElementById('modeChart'), {
+        type: 'bar',
+        data: {
+          labels: MODES.map(m => m.label),
+          datasets: [{
+            label: '勾選人次',
+            data: counts,
+            backgroundColor: MODES.map(m => m.color),
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          indexAxis: 'y',
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true } }
+        }
+      });
+
+      const grades = [7, 8, 9];
+      if (gradeChart) gradeChart.destroy();
+      gradeChart = new Chart(document.getElementById('gradeChart'), {
+        type: 'bar',
+        data: {
+          labels: grades.map(g => `${g}年級`),
+          datasets: MODES.map(m => ({
+            label: m.label,
+            data: grades.map(g => DATA.filter(r => r.grade === g && r[m.key]).length),
+            backgroundColor: m.color,
+            borderRadius: 4,
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      const classKeys = [...new Set(rows.map(r => `${r.grade}-${r.class_num}`))].sort((a, b) => {
+        const [ga, ca] = a.split('-').map(Number);
+        const [gb, cb] = b.split('-').map(Number);
+        return ga !== gb ? ga - gb : ca - cb;
+      });
+      if (classChart) classChart.destroy();
+      classChart = new Chart(document.getElementById('classChart'), {
+        type: 'bar',
+        data: {
+          labels: classKeys.map(k => { const [g, c] = k.split('-'); return `${g}年${c}班`; }),
+          datasets: MODES.map(m => ({
+            label: m.label,
+            data: classKeys.map(k => {
+              const [g, c] = k.split('-').map(Number);
+              return rows.filter(r => r.grade === g && r.class_num === c && r[m.key]).length;
+            }),
+            backgroundColor: m.color,
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } },
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderAlerts() {
+      const ebikes = DATA.filter(r => r.e_bike);
+      document.getElementById('ebikeList').innerHTML = ebikes.map(r => `
+        <div class="list-item">
+          <div><strong>${r.grade}年${r.class_num}班 ${r.seat_num}號 ${r.name}</strong>
+          ${r.notes ? `<span class="muted">（${r.notes}）</span>` : ''}</div>
+          <span class="badge badge-red">${r.bicycle ? '自行車+微電車' : '微電車'}</span>
+        </div>
+      `).join('');
+
+      const zeros = DATA.filter(r => MODES.every(m => !r[m.key]));
+      const items = zeros.map(r => `
+        <div class="list-item">
+          <div><strong>${r.grade}年${r.class_num}班 ${r.seat_num}號 ${r.name}</strong>
+          <span class="muted">${r.notes ? '說明：' + r.notes : '（完全空白）'}</span></div>
+          <span class="badge badge-amber">未勾選</span>
+        </div>
+      `);
+      items.push(`
+        <div class="list-item">
+          <div><strong>9年7班 24號 王O豐 / 謝O佑</strong> <span class="muted">（座號重複，待確認）</span></div>
+          <span class="badge badge-red">座號重複</span>
+        </div>
+        <div class="list-item">
+          <div><strong>9年6班 12號 [模糊]</strong> <span class="muted">（10160.pdf p.54 姓名模糊）</span></div>
+          <span class="badge badge-amber">姓名待核</span>
+        </div>
+      `);
+      document.getElementById('anomalyList').innerHTML = items.join('');
+    }
+
+    function matchSeatCode(r, raw) {
+      if (!raw) return true;
+      const q = raw.trim().replace(/\s+/g, '');
+      const code = formatSeatCode(r); // e.g. 70112
+      if (code.includes(q)) return true;
+      const dashed = `${r.grade}-${r.class_num}-${r.seat_num ?? ''}`;
+      if (dashed.includes(q)) return true;
+      const zh = `${r.grade}年${r.class_num}班${r.seat_num ?? ''}號`;
+      if (zh.includes(q)) return true;
+      const parts = q.split(/[-/]/).filter(Boolean);
+      if (parts.length === 2) {
+        return String(r.grade) === parts[0] && String(r.class_num) === String(Number(parts[1]));
+      }
+      if (parts.length === 3) {
+        return String(r.grade) === parts[0] &&
+               String(r.class_num) === String(Number(parts[1])) &&
+               String(r.seat_num ?? '') === String(Number(parts[2]));
+      }
+      return false;
+    }
+
+    function getFilteredRows() {
+      const scope = getScopeData();
+      const mf = modeFilter.value;
+      const sc = seatCodeInput.value;
+      const q = searchInput.value.trim().toLowerCase();
+      return scope.filter(r => {
+        const cnt = MODES.reduce((s, m) => s + (r[m.key] ? 1 : 0), 0);
+        if (mf === 'multi' && cnt <= 1) return false;
+        else if (mf === 'zero' && cnt !== 0) return false;
+        else if (mf === 'ebike_after' && !(r.e_bike || r.after_school)) return false;
+        else if (mf !== 'all' && mf !== 'multi' && mf !== 'zero' && mf !== 'ebike_after' && !r[mf]) return false;
+
+        if (!matchSeatCode(r, sc)) return false;
+
+        if (q) {
+          const hay = `${formatSeatCode(r)} ${r.grade}年${r.class_num}班 ${r.seat_num ?? ''} ${r.name} ${r.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderTable() {
+      const rows = getFilteredRows();
+      document.getElementById('matchCount').textContent = `顯示 ${rows.length} 筆資料`;
+      const tbody = document.getElementById('detailBody');
+      tbody.innerHTML = rows.map(r => {
+        const checked = MODES.filter(m => r[m.key]);
+        const badges = checked.length
+          ? checked.map(m => `<span class="badge ${m.badge}">${m.label}</span>`).join('')
+          : `<span class="badge badge-gray">${r.notes ? '僅填說明' : '未填寫'}</span>`;
+        const typeBadge = checked.length > 1
+          ? '<span class="badge badge-purple">複選</span>'
+          : (checked.length === 1 ? '<span class="badge badge-gray">單選</span>' : '<span class="badge badge-amber">未勾選</span>');
+        return `
+          <tr>
+            <td><code>${formatSeatCode(r)}</code></td>
+            <td>${r.grade}年${r.class_num}班</td>
+            <td>${r.seat_num ?? '-'}</td>
+            <td><strong>${r.name}</strong></td>
+            <td>${badges}</td>
+            <td>${typeBadge}</td>
+            <td>${r.date || '-'}</td>
+            <td>${r.notes || ''}</td>
+            <td class="muted">${r.file.replace('SKM_364e261216', '')} p.${r.page}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportCsv() {
+      const rows = getFilteredRows();
+      const header = ['年班座號', '年級', '班級', '座號', '姓名', '學生步行', '家長接送', '課後照顧班接送', '騎自行車', '騎微型電動二輪車', '搭公車', '填表日期', '其他說明', '來源檔案', '頁碼'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [header.map(esc).join(',')];
+      rows.forEach(r => {
+        lines.push([
+          formatSeatCode(r), r.grade, r.class_num, r.seat_num, r.name,
+          r.walk ? 1 : 0, r.parent_pickup ? 1 : 0, r.after_school ? 1 : 0,
+          r.bicycle ? 1 : 0, r.e_bike ? 1 : 0, r.bus ? 1 : 0,
+          r.date, r.notes, r.file, r.page
+        ].map(esc).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '南投國中交通安全篩選明細.csv';
+      a.click();
+    }
+
+    function updateAll() {
+      const scope = getScopeData();
+      renderKPIs(scope);
+      renderCharts(scope);
+      renderTable();
+    }
+
+    document.querySelectorAll('#quickPills .pill').forEach(btn => {
+      btn.addEventListener('click', () => setModeFilter(btn.dataset.mode));
+    });
+    gradeFilter.addEventListener('change', () => { populateClassOptions(); updateAll(); });
+    classFilter.addEventListener('change', updateAll);
+    modeFilter.addEventListener('change', () => setModeFilter(modeFilter.value));
+    seatCodeInput.addEventListener('input', renderTable);
+    searchInput.addEventListener('input', renderTable);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      gradeFilter.value = 'all';
+      populateClassOptions();
+      classFilter.value = 'all';
+      seatCodeInput.value = '';
+      searchInput.value = '';
+      setModeFilter('all');
+      updateAll();
+    });
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+    populateClassOptions();
+    renderAlerts();
+    updateAll();
+  </script>
+</body>
+</html>

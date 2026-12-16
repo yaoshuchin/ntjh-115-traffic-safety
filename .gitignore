@@ -1,0 +1,15 @@
+# 排除原始掃描 PDF 與壓縮檔（含個資與大型二進位檔，不上傳）
+*.pdf
+*.PDF
+*.7z
+*.zip
+*.rar
+
+# Excel 暫存鎖定檔
+~$*.xlsx
+~$*.xls
+
+# 系統暫存檔
+.DS_Store
+Thumbs.db
+desktop.ini
